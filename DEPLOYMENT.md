@@ -40,7 +40,7 @@ Open `https://<your-site>.netlify.app/api/busy`.
 
 ## 5. Make it yours
 
-Edit `public/booking.config.json` in your repository. GitHub's web editor is fine. Netlify redeploys on every commit, and the deploy fails with a clear message if something in the file is wrong.
+Edit `public/booking.config.json` in your repository. GitHub's web editor is fine. Netlify redeploys on every commit, and the deploy fails with a clear message if something in the file is wrong. Each successful deploy uses 15 of the free plan's 300 monthly credits, so make all your edits, then commit once.
 
 1. **`owner`**: your name and the email guests should contact.
 2. **`page`**: title, intro text and `homeUrl` (your main website, for the "Back to site" links).

@@ -96,7 +96,8 @@ Every deploy runs `npm test`, which checks `booking.config.json` and stops a bro
 - **Guests' replies.** Bookings are confirmed already, so guests don't need to accept. If they do accept or decline from their own calendar, the reply comes to your email; it only shows up in Calendar if your email is hosted by iCloud.
 - **Netlify's free plan and private repositories.** Netlify only builds commits from a connected Git account. If deploys say "unrecognized Git contributor", connect GitHub under Team settings → Members → Git contributors.
 - **If you change your Apple ID password**, app-specific passwords stop working. The page then offers email instead and, if Web3Forms is set up, emails you once to say so. Make a new app-specific password, update `CALDAV_PASSWORD` and redeploy.
-- **Free tiers.** Web3Forms sends 250 emails a month for free. Netlify's free plan is far above what a booking page uses.
+- **Netlify credits.** The free plan gives 300 credits a month with a hard stop. Running the page costs almost nothing (a booking or availability check is about a second of compute), but **every successful production deploy costs 15 credits**, so you get about 20 deploys a month. Batch your config edits into one commit. If you put this inside a bigger repository, add an `ignore` rule to `netlify.toml` so unrelated commits don't trigger a deploy, e.g. `ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify public"`. If credits ever run out, the page offers email instead until the next cycle.
+- **Web3Forms** sends 250 emails a month for free.
 
 ## Security
 
