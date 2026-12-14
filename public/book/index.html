@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book a call</title>
+  <meta name="description" content="Book a call at a time that suits you.">
+  <link rel="stylesheet" href="/assets/booking.css">
+</head>
+<body>
+  <header class="top"><div class="wrap">
+    <a class="brand" data-owner-home href="/"></a>
+    <a class="home" data-home href="/">Back to site</a>
+  </div></header>
+
+  <main><div class="wrap" data-booker>
+    <div data-intro>
+      <h1 data-title>Book a call</h1>
+      <p class="lede" data-intro-text></p>
+    </div>
+    <noscript><p>This booking page needs JavaScript. Please email me with a few times that suit you.</p></noscript>
+
+    <fieldset class="step" data-step>
+      <legend class="label">1 · Meeting</legend>
+      <div class="choices" data-types></div>
+    </fieldset>
+
+    <fieldset class="step" data-step>
+      <legend class="label">2 · Time</legend>
+      <p class="faint small" data-zone></p>
+      <p class="muted" data-status role="status">Checking availability…</p>
+      <div class="pills days" data-days role="group" aria-label="Day"></div>
+      <div class="pills times" data-times role="group" aria-label="Start time"></div>
+    </fieldset>
+
+    <form class="step" data-form hidden novalidate>
+      <p class="label">3 · Details</p>
+      <p class="chosen" data-chosen></p>
+      <div class="fields">
+        <label>Name<input name="name" autocomplete="name" required maxlength="120"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+        <label class="wide">Organisation <span class="faint">(optional)</span><input name="organisation" autocomplete="organization" maxlength="160"></label>
+        <fieldset class="wide"><legend>Meet on</legend><div class="pills" data-tools></div></fieldset>
+        <label class="wide">What would you like to discuss?<textarea name="notes" rows="4" required maxlength="2000"></textarea></label>
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      </div>
+      <p class="error" data-error role="alert"></p>
+      <div class="actions"><button class="btn" type="submit" data-submit>Confirm booking</button></div>
+      <p class="faint small" data-privacy></p>
+    </form>
+
+    <section data-done hidden tabindex="-1">
+      <p class="label">Confirmed booking</p>
+      <h2 data-done-day></h2>
+      <p class="when" data-done-time></p>
+      <dl class="summary">
+        <div><dt>Meeting</dt><dd data-s-meeting></dd></div>
+        <div><dt>Where</dt><dd data-s-where></dd></div>
+        <div><dt>Invite</dt><dd data-s-invite></dd></div>
+      </dl>
+      <div class="actions">
+        <a class="btn" data-join hidden target="_blank" rel="noopener"></a>
+        <a class="btn line" data-ics hidden download="meeting.ics">Add to calendar</a>
+        <a class="btn line" data-cancel hidden>Cancel or rearrange</a>
+        <a class="btn line" data-home href="/">Back to site</a>
+      </div>
+      <p class="faint small" data-questions></p>
+    </section>
+  </div></main>
+
+  <script type="module" src="/assets/booking.js"></script>
+</body>
+</html>

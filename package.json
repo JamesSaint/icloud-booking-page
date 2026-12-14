@@ -1,0 +1,13 @@
+{
+  "name": "icloud-booking-page",
+  "version": "1.0.0",
+  "description": "A self-hosted booking page for iCloud Calendar: visitors book free slots, the meeting lands in your calendar and they get a real invite.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20.10" },
+  "scripts": {
+    "test": "node tests/slots.test.mjs && node tests/config.test.mjs",
+    "test:caldav": "node tests/caldav.test.mjs"
+  }
+}

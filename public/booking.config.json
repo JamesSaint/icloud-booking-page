@@ -1,0 +1,44 @@
+{
+  "owner": {
+    "name": "Your Name",
+    "email": "you@example.com"
+  },
+  "page": {
+    "title": "Book a call",
+    "intro": "Choose a meeting, pick a time, and tell me briefly what it is about. Times are shown in your own time zone.",
+    "homeUrl": "https://example.com",
+    "privacyNote": "Your details are used only to arrange this call."
+  },
+
+  "timezone": "Europe/London",
+  "weeklyHours": {
+    "1": [["09:30", "17:30"]],
+    "2": [["09:30", "17:30"]],
+    "3": [["09:30", "17:30"]],
+    "4": [["09:30", "17:30"]],
+    "5": [["09:30", "15:00"]]
+  },
+  "slotStepMinutes": 30,
+  "bufferMinutes": 15,
+  "minNoticeHours": 24,
+  "horizonDays": 28,
+
+  "meetingTypes": [
+    { "id": "intro", "name": "Introductory call", "minutes": 30, "description": "A first conversation about what you need." },
+    { "id": "working", "name": "Working session", "minutes": 60, "description": "For an agreed piece of work or a detailed discussion." }
+  ],
+
+  "meetingTools": [
+    { "id": "zoom", "name": "Zoom", "url": "" },
+    { "id": "teams", "name": "Microsoft Teams", "url": "" },
+    { "id": "meet", "name": "Google Meet", "url": "" }
+  ],
+  "guestHostsOption": { "id": "guest", "name": "My organisation's link" },
+
+  "bankHolidays": "england-and-wales",
+  "closedDates": [],
+
+  "limits": { "upcomingPerGuest": 2, "newPerDay": 10 },
+
+  "web3formsKey": ""
+}

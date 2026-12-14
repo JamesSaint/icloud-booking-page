@@ -1,0 +1,28 @@
+# One Netlify site serves the booking page (public/) and its API (netlify/functions/).
+[build]
+  publish = "public"
+  command = "npm test"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["public/booking.config.json"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+
+[[headers]]
+  for = "/book/cancel/*"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex"
+
+# Prompts shown by the "Deploy to Netlify" button in the README.
+[template.environment]
+  CALDAV_USER = "Your Apple ID email"
+  CALDAV_PASSWORD = "App-specific password from account.apple.com (Sign-In and Security)"
+  BOOKING_CALENDAR = "Exact name of the calendar bookings go into, e.g. Work"
+  BOOKING_SECRET = "Any long random string (signs guests' cancel links)"
