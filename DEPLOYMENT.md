@@ -57,7 +57,7 @@ Edit `public/booking.config.json` in your repository. GitHub's web editor is fin
 1. Go to [web3forms.com](https://web3forms.com), enter your email, and copy the access key you're sent.
 2. Paste it into `web3formsKey`. It's public by design and can only send to that address.
 
-You'll get "Booking: …" and "Cancelled: …" emails, plus an alert if the page ever can't reach your calendar.
+You'll get "Booking: …", "Moved: …" and "Cancelled: …" emails, plus an alert if the page ever can't reach your calendar.
 
 ## 6. Test it properly
 
@@ -67,12 +67,13 @@ You'll get "Booking: …" and "Cancelled: …" emails, plus an alert if the page
    - **The event:** it's in your booking calendar with the guest listed.
    - **The guest's invite:** it arrived from iCloud with the meeting link, and the slot is gone from the page.
    - **Your notification:** if Web3Forms is set up, you got a "Booking:" email.
-4. Open the invite and click the cancel link, then **Cancel this call**. The event disappears, the guest gets a cancellation, the slot returns, and you get a "Cancelled:" email.
+4. Open the invite and click the change-or-cancel link, then **Choose another time** and pick a new slot. The event moves in your calendar, the guest gets an updated invite, and you get a "Moved:" email.
+5. Use the same link again and choose **Cancel this call**. The event disappears, the guest gets a cancellation, the slot returns, and you get a "Cancelled:" email.
 
 ## 7. Go live
 
 - Link to `https://<your-site>.netlify.app/book/` from your website and email signature.
-- Or give it your own address: **Domain management → Add a domain** (for example `book.yourdomain.com`), follow Netlify's DNS steps, then set `SITE_URL=https://book.yourdomain.com` so cancel links use it, and redeploy.
+- Or give it your own address: **Domain management → Add a domain** (for example `book.yourdomain.com`), follow Netlify's DNS steps, then set `SITE_URL=https://book.yourdomain.com` so change and cancel links use it, and redeploy.
 
 ## Keeping it running
 

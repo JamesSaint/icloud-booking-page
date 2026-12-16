@@ -1,4 +1,6 @@
 // Booking page. Reads public/booking.config.json; talks to /api/busy and /api/book.
+// With ?change=<id>&t=<token> (the link in a guest's invite) it moves that booking instead,
+// using /api/cancel to look it up and /api/reschedule to move it.
 import { freeSlots, parseBusy, icsFor } from './lib/slots.js';
 
 const root = document.querySelector('[data-booker]');
@@ -58,7 +60,13 @@ let selectedDay = '';
 let selectedStart = 0;
 const taken = new Set();
 
-const meeting = () => cfg.meetingTypes.find((t) => t.id === root.querySelector('input[name=meeting]:checked')?.value) ?? cfg.meetingTypes[0];
+const params = new URLSearchParams(location.search);
+const change = params.get('change') && params.get('t') ? { b: params.get('change'), t: params.get('t') } : null;
+let current = null; // the booking being moved: { summary, start, minutes, join }
+
+const meeting = () => current
+  ? { id: 'change', name: current.summary || 'Your call', minutes: current.minutes }
+  : cfg.meetingTypes.find((t) => t.id === root.querySelector('input[name=meeting]:checked')?.value) ?? cfg.meetingTypes[0];
 
 function pill(text, pressed, onClick) {
   const b = el('button', { type: 'button', className: 'pill', textContent: text });
@@ -73,7 +81,7 @@ function emailInstead(prefix) {
 }
 
 function render() {
-  const slots = freeSlots(cfg, meeting().minutes, busy).filter((s) => !taken.has(s));
+  const slots = freeSlots(cfg, meeting().minutes, busy).filter((s) => !taken.has(s) && s !== current?.start);
   const byDay = new Map();
   for (const s of slots) {
     const k = dayKey.format(s);
@@ -82,7 +90,7 @@ function render() {
   }
   daysEl.replaceChildren();
   timesEl.replaceChildren();
-  if (!byDay.size) { emailInstead('No times are free in the next few weeks.'); form.hidden = true; return; }
+  if (!byDay.size) { emailInstead('No times are free in the next few weeks.'); form.hidden = true; $('[data-move]').hidden = true; return; }
   statusEl.textContent = '';
   if (!byDay.has(selectedDay)) selectedDay = byDay.keys().next().value;
   for (const [k, list] of byDay) daysEl.append(pill(dayLabel.format(list[0]), k === selectedDay, () => { selectedDay = k; selectedStart = 0; render(); }));
@@ -90,10 +98,14 @@ function render() {
   if (!today.includes(selectedStart)) selectedStart = 0;
   for (const s of today) timesEl.append(pill(timeLabel.format(s), s === selectedStart, () => {
     selectedStart = s; render();
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    (change ? $('[data-move]') : form).scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
-  form.hidden = !selectedStart;
-  if (selectedStart) $('[data-chosen]').textContent = `${meeting().name}, ${meeting().minutes} min · ${fullLabel.format(selectedStart)}`;
+  form.hidden = !selectedStart || !!change;
+  $('[data-move]').hidden = !selectedStart || !change;
+  if (selectedStart) {
+    $('[data-chosen]').textContent = `${meeting().name}, ${meeting().minutes} min · ${fullLabel.format(selectedStart)}`;
+    $('[data-move-chosen]').textContent = `New time: ${fullLabel.format(selectedStart)}`;
+  }
 }
 root.querySelectorAll('input[name=meeting]').forEach((i) => i.addEventListener('change', () => { selectedStart = 0; render(); }));
 
@@ -117,12 +129,48 @@ function notify(subject, message, replyTo = ownerEmail) {
   });
 }
 
+// Look up the booking being moved: its title, length and current time.
+async function loadChange() {
+  try {
+    const res = await fetch(`${api('cancel')}?${new URLSearchParams(change)}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !(data.minutes > 0)) {
+      root.querySelectorAll('[data-step]').forEach((n) => (n.hidden = true));
+      const msg = data.error === 'gone' ? 'This booking has already been cancelled. You can book a new time.'
+        : data.error === 'past' ? 'This call has already taken place.'
+        : 'This change link is not working.';
+      $('[data-moving]').hidden = false;
+      $('[data-moving-what]').textContent = msg;
+      if (data.error === 'gone' || data.error === 'past') $('[data-moving-when]').replaceChildren(el('a', { href: '/book/', textContent: 'Book a new time' }));
+      else $('[data-moving-when]').textContent = `Please email ${ownerEmail} and I will move it for you.`;
+      return false;
+    }
+    current = { summary: String(data.summary || ''), start: Number(data.start), minutes: Number(data.minutes), join: String(data.join || '') };
+  } catch {
+    emailInstead('Your booking could not be loaded right now.');
+    return false;
+  }
+  $('[data-moving]').hidden = false;
+  $('[data-moving-what]').textContent = current.summary;
+  $('[data-moving-when]').textContent = `Currently ${fullLabel.format(current.start)}. Choose a new time below.`;
+  $('[data-step-type]').hidden = true;
+  $('[data-time-label]').textContent = '1 · New time';
+  $('[data-move-keep]').href = `/book/cancel/?${new URLSearchParams(change)}`;
+  $('[data-title]').textContent = 'Change your booking';
+  $('[data-intro-text]').textContent = 'Pick a new time. Your meeting link and notes stay the same, and you will get an updated invite.';
+  document.title = `Change your booking | ${cfg.owner.name}`;
+  return true;
+}
+
 async function load() {
+  if (change && !(await loadChange())) return;
   try {
     const res = await fetch(api('busy'), { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
     if (res.status === 502 || res.status === 503) alertOwner(res.status);
     if (!res.ok) throw new Error(String(res.status));
     busy = parseBusy(await res.json());
+    // The booking being moved should not block the times around itself.
+    if (current) busy = busy.filter(([s, e]) => !(s === current.start && e === current.start + current.minutes * 60_000));
     render();
   } catch {
     emailInstead('Live availability is not available right now.');
@@ -169,7 +217,7 @@ form.addEventListener('submit', async (event) => {
     if (res.status === 429) {
       reset();
       errorEl.textContent = out.error === 'guest-limit'
-        ? `You already have calls booked with me. To change one, use the cancel link in its calendar invite, or email ${ownerEmail}.`
+        ? `You already have calls booked with me. To change one, use the link in its calendar invite, or email ${ownerEmail}.`
         : `Bookings are paused for today. Please email ${ownerEmail} and I will find a time.`;
       return;
     }
@@ -205,6 +253,59 @@ form.addEventListener('submit', async (event) => {
   root.querySelectorAll('[data-step], [data-intro]').forEach((n) => (n.hidden = true));
   form.hidden = true;
   document.title = `Booked: ${dayOnly.format(start)} | ${cfg.owner.name}`;
+  const done = $('[data-done]');
+  done.hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  done.focus({ preventScroll: true });
+});
+
+// Moving an existing booking to the chosen time.
+$('[data-move-go]').addEventListener('click', async () => {
+  if (!change || !current || !selectedStart) return;
+  const btn = $('[data-move-go]');
+  const err = $('[data-move-error]');
+  err.textContent = '';
+  btn.disabled = true;
+  const start = selectedStart;
+  const from = current.start;
+  try {
+    const res = await fetch(api('reschedule'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({ ...change, start }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 409 && data.error === 'unavailable') {
+      taken.add(start); selectedStart = 0; btn.disabled = false; render();
+      statusEl.textContent = 'Sorry, that time has just been taken. Please choose another.';
+      statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (!res.ok) {
+      btn.disabled = false;
+      err.textContent = data.error === 'too-many-changes' ? `This booking has been changed several times already. Please email ${ownerEmail}.`
+        : data.error === 'gone' ? 'This booking has been cancelled.'
+        : `That did not go through. Please try again, or email ${ownerEmail}.`;
+      return;
+    }
+  } catch {
+    btn.disabled = false;
+    err.textContent = `That did not go through. Please try again, or email ${ownerEmail}.`;
+    return;
+  }
+
+  notify(`Moved: ${current.summary}, now ${ownerLabel.format(start)}`,
+    `The guest moved "${current.summary}"\nfrom ${ownerLabel.format(from)}\nto   ${ownerLabel.format(start)}\n\nYour calendar has been updated and they have been sent the updated invite.`).catch(() => {});
+
+  $('[data-done-label]').textContent = 'Booking moved';
+  $('[data-done-day]').textContent = dayOnly.format(start);
+  $('[data-done-time]').textContent = `${timeLabel.format(start)} – ${timeZoneLabel.format(start + current.minutes * 60_000)}`;
+  $('[data-s-meeting]').textContent = `${current.summary}, ${current.minutes} minutes`;
+  $('[data-s-where]').textContent = current.join ? new URL(current.join).hostname.replace(/^www\./, '') : 'As in your invite';
+  $('[data-s-invite]').textContent = 'An updated invite is on its way to your email. The old time has been released.';
+  if (current.join) { const j = $('[data-join]'); j.href = current.join; j.textContent = 'Join link'; j.hidden = false; }
+  const c = $('[data-cancel]'); c.href = `/book/cancel/?${new URLSearchParams(change)}`; c.hidden = false;
+  root.querySelectorAll('[data-step], [data-intro], [data-moving], [data-move]').forEach((n) => (n.hidden = true));
+  document.title = `Moved: ${dayOnly.format(start)} | ${cfg.owner.name}`;
   const done = $('[data-done]');
   done.hidden = false;
   window.scrollTo({ top: 0, behavior: 'smooth' });

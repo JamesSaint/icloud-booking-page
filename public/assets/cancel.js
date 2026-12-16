@@ -8,12 +8,12 @@ const api = `${cfg.apiBase || ''}/api/cancel?${new URLSearchParams({ b: q.get('b
 const when = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 const ownerWhen = new Intl.DateTimeFormat('en-GB', { timeZone: cfg.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
-document.title = `Cancel a booking | ${cfg.owner.name}`;
+document.title = `Change or cancel a booking | ${cfg.owner.name}`;
 for (const a of document.querySelectorAll('[data-owner-home]')) { a.textContent = cfg.owner.name; a.href = cfg.page.homeUrl || '/'; }
 for (const a of document.querySelectorAll('[data-home]')) a.href = cfg.page.homeUrl || '/';
 
 const messages = {
-  'not-found': `This cancel link is not valid. Please email ${cfg.owner.email}.`,
+  'not-found': `This link is not valid. Please email ${cfg.owner.email}.`,
   gone: 'This booking has already been cancelled or moved. You can book another time.',
   past: 'This call has already taken place.',
 };
@@ -26,7 +26,9 @@ async function show() {
     status.hidden = true;
     $('[data-home-only]').hidden = true;
     $('[data-what]').textContent = data.summary || 'Your call';
-    if (Number.isFinite(data.start)) $('[data-when]').textContent = when.format(data.start);
+    if (Number.isFinite(data.start)) $('[data-when]').textContent = when.format(data.start) + (data.minutes ? ` · ${data.minutes} minutes` : '');
+    $('[data-change]').href = `/book/?${new URLSearchParams({ change: q.get('b') || '', t: q.get('t') || '' })}`;
+    if (cfg.limits?.changesPerBooking === 0) $('[data-change]').hidden = true;
     $('[data-confirm]').hidden = false;
   } catch {
     status.textContent = `Your booking could not be loaded right now. Please email ${cfg.owner.email}.`;

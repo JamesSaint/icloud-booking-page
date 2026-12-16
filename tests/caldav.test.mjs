@@ -45,9 +45,12 @@ const realNow = Date.now; Date.now = now;
 const { createBusyHandler } = await import('../netlify/functions/busy.mjs');
 const { createBookHandler } = await import('../netlify/functions/book.mjs');
 const { createCancelHandler } = await import('../netlify/functions/cancel.mjs');
+const { createRescheduleHandler } = await import('../netlify/functions/reschedule.mjs');
+const { regionsFor } = await import('../netlify/lib/holidays.mjs');
 const busyH = createBusyHandler(env, noHolidays);
 const book = createBookHandler(env, now, noHolidays);
 const cancel = createCancelHandler(env, now);
+const reschedule = createRescheduleHandler(env, now, noHolidays);
 const post = (body, origin = 'https://book.test') => book(new Request('https://book.test/api/book', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }));
 const base = { type: 'intro', tool: 'zoom', name: 'Ada', email: 'ada@example.com', notes: 'Hello' };
 const at = (s) => Date.parse(s);
@@ -98,6 +101,38 @@ assert.equal((await C('POST', q, 'https://evil.test')).status, 403, 'cancel from
 assert.equal((await C('POST')).status, 200);
 assert.equal((await C('GET')).status, 410, 'already cancelled');
 assert.equal((await post({ ...base, email: 'e@example.com', start: at('2027-01-11T12:00:00Z') })).status, 200, 'slot free again');
+
+// Moving a booking: same guest, link and length; new time checked live; iCloud-style TZID events handled.
+const mv = await post({ ...base, type: 'working', email: 'f@example.com', start: at('2027-01-19T13:00:00Z') });
+const mvq = new URL((await mv.json()).cancelUrl).searchParams;
+const R = (start, t = mvq.get('t'), origin = 'https://book.test') => reschedule(new Request('https://book.test/api/reschedule', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ b: mvq.get('b'), t, start }) }));
+const looked = await (await cancel(new Request(`https://book.test/api/cancel?${mvq}`))).json();
+assert.equal(looked.minutes, 60, 'lookup gives the length');
+assert.equal((await R(at('2027-01-11T10:00:00Z'))).status, 409, 'move onto a busy time');
+assert.equal((await R(at('2027-01-19T13:00:00Z'))).status, 409, 'move to the same time');
+assert.equal((await R(at('2027-01-20T10:10:00Z'))).status, 409, 'move off-grid');
+assert.equal((await R(at('2027-01-20T10:00:00Z'), 'AAAAAAAAAAAAAAAAAAAAAAAA')).status, 404, 'move with a forged token');
+assert.equal((await R(at('2027-01-20T10:00:00Z'), mvq.get('t'), 'https://evil.test')).status, 403, 'move from another site');
+assert.equal((await R(at('2027-01-19T13:30:00Z'))).status, 200, 'move overlapping its own old time');
+const evUrl = `${home}work/${encodeURIComponent(mvq.get('b') + '@booking')}.ics`;
+let raw = await fetch(evUrl, { headers: auth }).then((r) => r.text());
+assert.match(raw, /^DTSTART:20270119T133000Z\r?$/m);
+assert.match(raw, /^SEQUENCE:1\r?$/m);
+assert.match(raw.replace(/\r\n /g, ''), /ATTENDEE[^\r\n]*:mailto:f@example.com/, 'guest kept');
+// Apple Calendar can rewrite times with a TZID and add a VTIMEZONE (which has DTSTART lines of its own).
+const tzRaw = raw.replace(/^DTSTART:.*$/m, 'DTSTART;TZID=Europe/London:20270119T133000').replace(/^DTEND:.*$/m, 'DTEND;TZID=Europe/London:20270119T143000')
+  .replace('BEGIN:VEVENT', 'BEGIN:VTIMEZONE\r\nTZID:Europe/London\r\nBEGIN:STANDARD\r\nDTSTART:19701025T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0000\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT');
+assert.ok((await fetch(evUrl, { method: 'PUT', headers: { ...auth, 'Content-Type': 'text/calendar' }, body: tzRaw })).status < 300);
+const tzLook = await (await cancel(new Request(`https://book.test/api/cancel?${mvq}`))).json();
+assert.equal(tzLook.start, at('2027-01-19T13:30:00Z'), 'TZID time read from the VEVENT, not the VTIMEZONE');
+assert.equal((await R(at('2027-01-20T10:00:00Z'))).status, 200, 'move a TZID event');
+raw = await fetch(evUrl, { headers: auth }).then((r) => r.text());
+assert.match(raw, /^SEQUENCE:2\r?$/m);
+assert.equal((await cancel(new Request(`https://book.test/api/cancel?${mvq}`)).then((r) => r.json())).start, at('2027-01-20T10:00:00Z'));
+for (const s of ['2027-01-20T13:00:00Z', '2027-01-21T10:00:00Z', '2027-01-21T13:00:00Z']) assert.equal((await R(at(s))).status, 200, `move ${s}`);
+assert.equal((await R(at('2027-01-22T10:00:00Z'))).status, 429, 'change limit');
+assert.deepEqual(regionsFor('uk'), ['england-and-wales', 'scotland', 'northern-ireland']);
+assert.deepEqual(regionsFor('scotland, england-and-wales'), ['scotland', 'england-and-wales']);
 
 // Simultaneous bookings of one slot: exactly one wins.
 const race = await Promise.all(['r1', 'r2', 'r3'].map((n) => post({ ...base, email: `${n}@example.com`, start: at('2027-01-18T10:00:00Z') })));

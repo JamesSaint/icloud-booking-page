@@ -1,7 +1,7 @@
-// /api/cancel?b=<id>&t=<token>: GET describes the booking, POST cancels it.
-// Deleting as organiser makes iCloud email the guest a cancellation.
-import { settings, corsFor, originAllowed } from '../lib/config.mjs';
-import { listCalendars, getEvent, deleteEvent } from '../lib/caldav.mjs';
+// /api/cancel?b=<id>&t=<token>: GET describes the booking (for the change and cancel
+// pages), POST cancels it. Deleting as organiser makes iCloud email the guest a cancellation.
+import { config as booking, settings, corsFor, originAllowed } from '../lib/config.mjs';
+import { listCalendars, getEvent, deleteEvent, eventTimes } from '../lib/caldav.mjs';
 import { tokenOk } from '../lib/token.mjs';
 
 export function createCancelHandler(env = process.env, now = () => Date.now()) {
@@ -22,12 +22,17 @@ export function createCancelHandler(env = process.env, now = () => Date.now()) {
       const uid = `${id}@booking`;
       const ics = await getEvent(s.caldav, target, uid);
       if (!ics) return reply(410, { error: 'gone' });
-      const field = (n) => ics.match(new RegExp(`^${n}[^:\\r\\n]*:(.+)$`, 'm'))?.[1].trim() ?? '';
-      const st = field('DTSTART').match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
-      const start = st ? Date.UTC(+st[1], +st[2] - 1, +st[3], +st[4], +st[5], +st[6]) : NaN;
-      const summary = field('SUMMARY').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+      const ev = ics.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/)?.[0] ?? '';
+      const field = (n) => ev.match(new RegExp(`^${n}[^:\\r\\n]*:(.+)$`, 'm'))?.[1].trim() ?? '';
+      const unesc = (v) => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+      const times = eventTimes(ics, booking.timezone);
+      const start = times?.start ?? NaN;
+      const minutes = times ? Math.round((times.end - times.start) / 60_000) : 0;
+      const summary = unesc(field('SUMMARY'));
+      const where = unesc(field('LOCATION'));
+      const join = /^https:\/\/\S+$/.test(where) ? where : '';
       if (Number.isFinite(start) && start < now()) return reply(410, { error: 'past', summary, start });
-      if (req.method === 'GET') return reply(200, { summary, start });
+      if (req.method === 'GET') return reply(200, { summary, start, minutes, join });
       await deleteEvent(s.caldav, target, uid);
       return reply(200, { ok: true, summary, start });
     } catch (err) {

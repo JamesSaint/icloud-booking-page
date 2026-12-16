@@ -15,11 +15,12 @@ Ask these together, offering the defaults shown, and accept "use the defaults":
 2. **Website address** for "Back to site" links (`page.homeUrl`).
 3. **Time zone**, as a city or region. Convert it to an IANA name such as `Europe/London`.
 4. **Bookable hours** per weekday (default Mon–Thu 09:30–17:30, Fri 09:30–15:00), **notice** (default 24 hours), **how far ahead** (default 28 days) and **buffer** between meetings (default 15 minutes).
-5. **Meeting types**: names and lengths (default a 30-minute intro call and a 60-minute working session).
+5. **Meeting types**: names and lengths (default a 30-minute intro call and a 60-minute working session). Ask which Zoom plan they have if they offer Zoom: the free Basic plan ends meetings at 40 minutes, so keep every length at 40 or less (for example 20 and 40).
 6. **Video tools** and a standing link for each (Zoom Personal Meeting Room, a reusable Teams meeting, a Google Meet "meeting for later"). Tools without a link make guests wait for an emailed link, so suggest dropping unused ones.
 7. **Booking calendar**: the exact name in Apple Calendar, and whether any other calendars should also make them busy.
-8. **Bank holidays**: England and Wales, Scotland, Northern Ireland or none, plus any extra closed dates.
+8. **Bank holidays**: all UK nations (`"uk"`), England and Wales, Scotland, Northern Ireland or none, plus any extra closed dates.
 9. **Email notifications** through Web3Forms: yes or no.
+10. **Moving bookings**: guests can move a booking themselves from the link in their invite (default up to 5 times per booking; `limits.changesPerBooking`, `0` turns it off).
 
 Never ask the person to paste their Apple ID password or app-specific password into the chat. They type it into Netlify themselves.
 
@@ -55,13 +56,15 @@ If you can operate their browser, sign-in pages and pop-ups (GitHub, Netlify, Ap
    - the guest received the iCloud invite, with the meeting link;
    - the slot has gone from the page;
    - the "Booking:" email arrived, if Web3Forms is on. Mail can take a few minutes to fetch it, so check again before calling it missing.
-3. Cancel from the invite's link. Check that the event is gone, the guest got a cancellation, the slot is back, and the "Cancelled:" email arrived.
+3. Move it from the invite's link (**Choose another time**). Check that the event moved in the calendar, the guest got an updated invite, and the "Moved:" email arrived.
+4. Cancel from the same link. Check that the event is gone, the guest got a cancellation, the slot is back, and the "Cancelled:" email arrived.
 
 ## Known pitfalls (all real, all seen)
 
 - **Duplicate event after a test booking.** The test address belongs to their Apple ID, so iCloud added a second copy for "them". Use a plus-address, or add the address to `OWNER_EMAILS`.
 - **Days unexpectedly unavailable.** An all-day event in a counted calendar blocks the whole day. Move reminders (bins, family travel) to a calendar that isn't counted, or narrow `BUSY_CALENDARS`.
-- **Guests' accept or decline doesn't show in Calendar.** Replies go to the organiser's email. They update Calendar only if that email is hosted by iCloud. Bookings are already confirmed, so this is cosmetic; explain it rather than "fixing" it.
+- **Guests' accept or decline doesn't show in Calendar.** Replies go to the organiser's email. They update Calendar only if that email is hosted by iCloud. Bookings are already confirmed, and the invite tells guests to use its change-or-cancel link rather than replying, so explain this rather than "fixing" it.
+- **A 60-minute meeting cut off at 40 minutes.** The organiser is on Zoom's free plan. Set every meeting type to 40 minutes or less.
 - **No calendar notification to approve bookings.** That's by design: bookings are confirmed instantly and the organiser is never asked to accept their own event. The Web3Forms email is the heads-up.
 - **"Build blocked: unrecognized Git contributor" on Netlify.** On the free plan with a private repository, connect GitHub under Team settings → Members → Git contributors, then trigger a deploy.
 - **Everything stopped after an Apple ID password change.** App-specific passwords are revoked. Make a new one, update `CALDAV_PASSWORD` and redeploy.
@@ -70,5 +73,5 @@ If you can operate their browser, sign-in pages and pop-ups (GitHub, Netlify, Ap
 
 - **Look:** change the variables at the top of `public/assets/booking.css`.
 - **Text:** edit `page` in the config.
-- **New fields or behaviour:** `public/assets/booking.js` (page), `netlify/functions/book.mjs` (server). Run `npm test`, and `npm run test:caldav` if Radicale is installed, before they deploy.
-- **Don't relax the protections:** escaping in `icsFor`, origin checks, per-guest and daily limits, and the race check after writing exist because the form can send invites from the owner's account.
+- **New fields or behaviour:** `public/assets/booking.js` (page), `netlify/functions/book.mjs` and `reschedule.mjs` (server). Run `npm test`, and `npm run test:caldav` if Radicale is installed, before they deploy.
+- **Don't relax the protections:** escaping in `icsFor`, origin checks, per-guest, daily and per-booking change limits, and the race checks after writing exist because the form can send invites from the owner's account.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Cancel a booking</title>
+  <title>Change or cancel a booking</title>
   <link rel="stylesheet" href="/assets/booking.css">
 </head>
 <body>
@@ -14,16 +14,17 @@
   </div></header>
   <main><div class="wrap" data-cancel-page>
     <p class="label">Booking</p>
-    <h1>Cancel or rearrange</h1>
+    <h1>Change or cancel</h1>
     <p class="muted" data-status role="status">Finding your booking…</p>
     <div data-confirm hidden>
       <h2 data-what></h2>
       <p class="when" data-when></p>
-      <p class="muted">Cancelling removes it from both calendars and sends you a cancellation. You can then pick another time.</p>
       <div class="actions">
-        <button class="btn" type="button" data-go>Cancel this call</button>
+        <a class="btn" data-change href="/book/">Choose another time</a>
+        <button class="btn line" type="button" data-go>Cancel this call</button>
         <a class="btn line" data-home href="/">Keep it</a>
       </div>
+      <p class="faint small">Changing the time sends you an updated invite. Cancelling removes the call from both calendars and sends you a cancellation.</p>
     </div>
     <div data-done hidden>
       <h2>Cancelled.</h2>

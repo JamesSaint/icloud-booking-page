@@ -9,10 +9,11 @@ A self-hosted alternative to Calendly for people who live in Apple Calendar. Vis
 - **Live availability.** Free times are read from your calendar at the moment someone looks; nothing is synced or copied. Only start and end times leave your account, never titles.
 - **Confirmed instantly.** The booking is written to your calendar as a confirmed event with the guest invited. iCloud emails them a proper invite, and if you move or cancel the meeting in Calendar, they are told automatically.
 - **Video links built in.** Guests choose Zoom, Teams or Google Meet (whichever you offer), or "my organisation's link" for corporate clients who must host on their own system.
-- **Self-service cancelling.** Every invite carries a private cancel link. Cancelling frees the slot, sends the guest a cancellation and emails you.
-- **Days off in one tap.** Add an all-day event to your booking calendar and that day disappears from the page. UK bank holidays are blocked automatically (optional), and you can list any other closed dates.
+- **Guests can move or cancel.** Every invite carries a private "change or cancel" link. Moving keeps the meeting's length, link and notes, checks the new time live, and iCloud sends the guest an updated invite. Cancelling frees the slot and sends a cancellation. You get an email either way.
+- **Fits free video plans.** Set meeting lengths to suit your plan; for example, keep every meeting at 40 minutes or less if you use Zoom's free Basic plan, which ends meetings at 40 minutes.
+- **Days off in one tap.** Add an all-day event to your booking calendar and that day disappears from the page. UK bank holidays are blocked automatically (optional: one nation or all of them), and you can list any other closed dates.
 - **Works in any time zone.** You set your hours in yours; each visitor sees times in theirs. Daylight-saving changes are handled.
-- **Safe by default.** Live clash checks with a buffer either side of every meeting, one winner when two people grab the same slot, per-guest and per-day limits so your account can't be used to send invites in bulk, input that cannot inject anything into calendar files, and cancel links signed so they cannot be guessed.
+- **Safe by default.** Live clash checks with a buffer either side of every meeting, one winner when two people grab the same slot, per-guest and per-day limits so your account can't be used to send invites in bulk, input that cannot inject anything into calendar files, and change and cancel links signed so they cannot be guessed.
 - **Clean and accessible.** One small page with no framework and no tracking, light and dark mode, keyboard and screen-reader friendly, and brand colours in one stylesheet.
 
 ## How it works
@@ -21,13 +22,15 @@ A self-hosted alternative to Calendly for people who live in Apple Calendar. Vis
 Visitor ──▶ /book/ (static page)
               │  GET  /api/busy    ← reads your calendar over CalDAV (times only)
               │  POST /api/book    ← re-checks, writes the event, invites the guest
+              │  POST /api/reschedule ← guest moves it (from the link in the invite)
+              │  POST /api/cancel  ← guest cancels it
               ▼
         Netlify Functions ──CalDAV──▶ iCloud Calendar ──▶ invite email to the guest
               │
-              └─ optional: Web3Forms email to you ("Booking: …", "Cancelled: …")
+              └─ optional: Web3Forms email to you ("Booking: …", "Moved: …", "Cancelled: …")
 ```
 
-Everything is one Netlify site: the page in `public/`, three small functions in `netlify/functions/`. Your settings live in one file, `public/booking.config.json`; your secrets live in Netlify's environment variables.
+Everything is one Netlify site: the page in `public/`, four small functions in `netlify/functions/`. Your settings live in one file, `public/booking.config.json`; your secrets live in Netlify's environment variables.
 
 ## What you need
 
@@ -48,7 +51,7 @@ The short version is below. **[DEPLOYMENT.md](DEPLOYMENT.md)** walks through eve
    - `BOOKING_CALENDAR`: the exact name of the calendar bookings go into, as shown in the Calendar app.
    - `BOOKING_SECRET`: any long random string.
 2. In your copy of the repository, edit **`public/booking.config.json`**: your name and email, time zone, working hours, meeting types and video links. Commit; Netlify redeploys in about 30 seconds.
-3. Open `https://<your-site>.netlify.app/book/`, book a test call with a throwaway address, check the invite arrives, then cancel it from the link in the invite.
+3. Open `https://<your-site>.netlify.app/book/`, book a test call with a throwaway address, check the invite arrives, then use the link in the invite to move it and then cancel it.
 4. Link to `/book/` from your website, or add a custom domain such as `book.yourdomain.com` in Netlify.
 
 ## Configuration
@@ -64,12 +67,12 @@ The short version is below. **[DEPLOYMENT.md](DEPLOYMENT.md)** walks through eve
 | `slotStepMinutes` | Spacing between start times (30 gives :00 and :30). |
 | `bufferMinutes` | Kept clear before and after every event in your calendar. |
 | `minNoticeHours`, `horizonDays` | How soon and how far ahead people can book. |
-| `meetingTypes` | Each `{ id, name, minutes, description }`. |
+| `meetingTypes` | Each `{ id, name, minutes, description }`. On Zoom's free plan, keep `minutes` at 40 or less. |
 | `meetingTools` | Each `{ id, name, url }`. Leave `url` empty and guests are told you'll email a link. Remove tools you don't use. |
 | `guestHostsOption` | The "my organisation's link" option; set to `null` to hide it. |
-| `bankHolidays` | `"england-and-wales"`, `"scotland"`, `"northern-ireland"` or `""` for none. |
+| `bankHolidays` | `"uk"` (every nation's holidays), `"england-and-wales"`, `"scotland"`, `"northern-ireland"`, a comma-separated list, or `""` for none. |
 | `closedDates` | Extra closed days, `["2026-12-24", "2026-12-31"]`. |
-| `limits` | `upcomingPerGuest` and `newPerDay`, to stop the form being abused. |
+| `limits` | `upcomingPerGuest` and `newPerDay`, to stop the form being abused; `changesPerBooking` (default 5) caps how often one booking can be moved, and `0` turns moving off. |
 | `web3formsKey` | Optional. Public by design: it can only send to the address you registered it with. |
 | `apiBase` | Optional. Only if the page is hosted somewhere other than this Netlify site. |
 
@@ -80,10 +83,10 @@ Environment variables (Netlify → Project configuration → Environment variabl
 | `CALDAV_USER` | yes | Apple ID email. |
 | `CALDAV_PASSWORD` | yes | App-specific password. Never your Apple ID password. |
 | `BOOKING_CALENDAR` | yes | Exact calendar name bookings go into. |
-| `BOOKING_SECRET` | yes | Long random string that signs cancel links. Changing it breaks existing links. |
+| `BOOKING_SECRET` | yes | Long random string that signs change and cancel links. Changing it breaks existing links. |
 | `BUSY_CALENDARS` | no | Calendars that make you busy, comma-separated. Default: just the booking calendar. |
 | `OWNER_EMAILS` | no | Your other addresses (see "Testing" below). |
-| `SITE_URL` | no | Your custom domain, so cancel links use it. |
+| `SITE_URL` | no | Your custom domain, so change and cancel links use it. |
 | `ALLOWED_ORIGINS` | no | Other websites allowed to call the API, if you host the page elsewhere. |
 | `CALDAV_URL` | no | Another CalDAV server. Default `https://caldav.icloud.com/`. |
 
@@ -104,14 +107,14 @@ Every deploy runs `npm test`, which checks `booking.config.json` and stops a bro
 - Your Apple credentials stay in Netlify's environment and are used only server-side. An app-specific password can read and change your iCloud calendars and contacts, so treat it like a password and revoke it at account.apple.com if it is ever exposed.
 - The public `/api/busy` returns only busy start and end times.
 - Bookings and cancellations are accepted only from your own site, re-validated on the server, rate-limited, and written with all visitor text escaped.
-- Cancel links are HMAC-signed with `BOOKING_SECRET`.
+- Change and cancel links are HMAC-signed with `BOOKING_SECRET`. A moved booking keeps its guest, link and length; only the time changes, and only to a time the page itself would offer.
 
 ## Development
 
 ```sh
 npm test               # availability logic, calendar files and config check
 pip install radicale   # a small local CalDAV server, once
-npm run test:caldav    # the real functions against it: booking, limits, clashes, cancelling, races
+npm run test:caldav    # the real functions against it: booking, limits, clashes, moving, cancelling, races
 ```
 
 Change the look in `public/assets/booking.css` (the variables at the top). The page logic is `public/assets/booking.js`; the server logic is `netlify/functions/` and `netlify/lib/`.

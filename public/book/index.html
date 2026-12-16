@@ -20,13 +20,19 @@
     </div>
     <noscript><p>This booking page needs JavaScript. Please email me with a few times that suit you.</p></noscript>
 
-    <fieldset class="step" data-step>
+    <div class="moving" data-moving hidden>
+      <p class="label">Changing your booking</p>
+      <p class="moving-what" data-moving-what></p>
+      <p class="muted" data-moving-when></p>
+    </div>
+
+    <fieldset class="step" data-step data-step-type>
       <legend class="label">1 · Meeting</legend>
       <div class="choices" data-types></div>
     </fieldset>
 
     <fieldset class="step" data-step>
-      <legend class="label">2 · Time</legend>
+      <legend class="label" data-time-label>2 · Time</legend>
       <p class="faint small" data-zone></p>
       <p class="muted" data-status role="status">Checking availability…</p>
       <div class="pills days" data-days role="group" aria-label="Day"></div>
@@ -49,8 +55,19 @@
       <p class="faint small" data-privacy></p>
     </form>
 
+    <div class="step" data-move hidden>
+      <p class="label">2 · Confirm</p>
+      <p class="chosen" data-move-chosen></p>
+      <p class="error" data-move-error role="alert"></p>
+      <div class="actions">
+        <button class="btn" type="button" data-move-go>Move to this time</button>
+        <a class="btn line" data-move-keep href="/">Keep the current time</a>
+      </div>
+      <p class="faint small">You will get an updated calendar invite, and the old time is released.</p>
+    </div>
+
     <section data-done hidden tabindex="-1">
-      <p class="label">Confirmed booking</p>
+      <p class="label" data-done-label>Confirmed booking</p>
       <h2 data-done-day></h2>
       <p class="when" data-done-time></p>
       <dl class="summary">
@@ -61,7 +78,7 @@
       <div class="actions">
         <a class="btn" data-join hidden target="_blank" rel="noopener"></a>
         <a class="btn line" data-ics hidden download="meeting.ics">Add to calendar</a>
-        <a class="btn line" data-cancel hidden>Cancel or rearrange</a>
+        <a class="btn line" data-cancel hidden>Change or cancel</a>
         <a class="btn line" data-home href="/">Back to site</a>
       </div>
       <p class="faint small" data-questions></p>

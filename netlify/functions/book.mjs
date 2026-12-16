@@ -68,7 +68,7 @@ export function createBookHandler(env = process.env, now = () => Date.now(), hol
         // Booking a time is the guest's acceptance: no reply is needed.
         organizer, attendees: self ? [] : [{ name: who, email, accepted: true }],
         title: `${type.name}: ${booking.owner.name} & ${who}`,
-        description: [join, '', `Need to cancel or find another time? ${cancelUrl}`, '', `Notes from ${name}:`, notes].join('\n'),
+        description: [join, '', `To change the time or cancel, use this link rather than replying to the invite: ${cancelUrl}`, '', `Notes from ${name}:`, notes].join('\n'),
         location: tool?.url || (tool ? tool.name : 'Guest to send link'),
       }));
 

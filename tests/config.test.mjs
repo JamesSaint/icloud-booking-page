@@ -33,9 +33,11 @@ for (const t of c.meetingTools ?? []) {
   if (!t.url) warn.push(`meeting tool "${t.id}" has no link: guests will be told you will email one`);
 }
 need(c.meetingTools?.length || c.guestHostsOption, 'offer at least one meeting tool or the guestHostsOption');
-need(['', 'england-and-wales', 'scotland', 'northern-ireland'].includes(c.bankHolidays ?? ''), 'bankHolidays must be "", "england-and-wales", "scotland" or "northern-ireland"');
+need(String(c.bankHolidays ?? '').split(',').map((r) => r.trim()).filter(Boolean).every((r) => ['uk', 'england-and-wales', 'scotland', 'northern-ireland'].includes(r)),
+  'bankHolidays must be "", "uk" (all nations), "england-and-wales", "scotland", "northern-ireland", or a comma-separated list of these');
 for (const d of c.closedDates ?? []) need(/^\d{4}-\d{2}-\d{2}$/.test(d), `closedDates entry "${d}" must be YYYY-MM-DD`);
 need(c.limits?.upcomingPerGuest > 0 && c.limits?.newPerDay > 0, 'limits.upcomingPerGuest and limits.newPerDay must be above 0');
+need(c.limits?.changesPerBooking === undefined || (Number.isInteger(c.limits.changesPerBooking) && c.limits.changesPerBooking >= 0), 'limits.changesPerBooking must be a whole number (0 turns off moving bookings)');
 if (!c.web3formsKey) warn.push('web3formsKey is empty: you will not get booking emails (events still land in your calendar)');
 
 for (const w of warn) console.warn(`warning: ${w}`);

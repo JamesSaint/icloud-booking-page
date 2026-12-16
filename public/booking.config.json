@@ -38,7 +38,7 @@
   "bankHolidays": "england-and-wales",
   "closedDates": [],
 
-  "limits": { "upcomingPerGuest": 2, "newPerDay": 10 },
+  "limits": { "upcomingPerGuest": 2, "newPerDay": 10, "changesPerBooking": 5 },
 
   "web3formsKey": ""
 }

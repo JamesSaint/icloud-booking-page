@@ -89,3 +89,8 @@ input:focus, textarea:focus { outline: 2px solid var(--focus); outline-offset: 0
   .actions .btn { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Changing an existing booking */
+.moving { margin-bottom: 2rem; }
+.moving-what { font-size: 1.2rem; font-weight: 600; margin: 0 0 .35rem; }
+.moving .muted { margin: 0; }
